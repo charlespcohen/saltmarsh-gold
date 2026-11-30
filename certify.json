@@ -1,0 +1,19 @@
+{
+  "$schema": "https://certify.games/schema/game@1.json",
+  "contract": "certify.games/game@1",
+  "install": "npm ci",
+  "clients": {
+    "main": {
+      "build": "npm run build",
+      "static": { "dir": "client/dist", "port": 4174 },
+      "open": "http://localhost:4174/?jurisdiction={market.code}&api=http://localhost:8318/api",
+      "server": {
+        "services": [{ "name": "rgs", "start": "npm start", "port": 8318, "ready": "/health" }],
+        "engine": "engine"
+      },
+      "rng": { "source": "repo", "path": "engine/rng.mjs" },
+      "markets": { "US-NJ": {}, "US-PA": {} },
+      "hooks": { "ready": "window.__certify && window.__certify.ready" }
+    }
+  }
+}

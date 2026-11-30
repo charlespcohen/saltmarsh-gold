@@ -1,0 +1,10 @@
+{
+  "schema": "certify.games/engine@1",
+  "game": "Saltmarsh Gold",
+  "version": "1.4.0",
+  "language": "javascript",
+  "entry": "engine.mjs",
+  "factory": "createEngine",
+  "stake": 100,
+  "declared": { "rtp": 0.9613, "hit_frequency": 0.3624, "max_win_x": 169.2 }
+}

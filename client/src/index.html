@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saltmarsh Gold</title>
+<style>
+  :root { --bg: #0f1c22; --panel: #17303a; --gold: #f2c14e; --text: #eaf4f4; --muted: #94b3b8; --tile: #21414c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: radial-gradient(circle at 50% 30%, #1f3d47, var(--bg)); color: var(--text); font-family: Georgia, "Times New Roman", serif; overflow: hidden; }
+  .topbar { display: flex; gap: 14px; align-items: center; padding: 8px 14px; background: rgba(0,0,0,.35); font: 13px system-ui, sans-serif; color: var(--muted); }
+  .topbar b { color: var(--text); font-weight: 600; }
+  .topbar .sp { flex: 1; }
+  .icon { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--muted); background: transparent; color: var(--text); font: 600 15px system-ui; cursor: pointer; }
+  .link { color: var(--gold); text-decoration: underline; cursor: pointer; background: none; border: 0; font: inherit; }
+  h1 { margin: 10px 0 4px; text-align: center; letter-spacing: 6px; color: var(--gold); font-size: clamp(18px, 4vw, 34px); }
+  .reels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: min(92vw, 720px); margin: 8px auto; padding: 10px; background: var(--panel); border: 3px solid #3d6b75; border-radius: 14px; }
+  .reel { display: grid; grid-template-rows: repeat(3, 1fr); gap: 8px; }
+  .tile { aspect-ratio: 1.15; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--tile); font: 700 clamp(11px, 2.4vw, 20px) system-ui, sans-serif; text-align: center; transition: filter .1s; }
+  .tile.spin { filter: blur(3px) brightness(.8); }
+  .tile.hit { outline: 3px solid var(--gold); }
+  .s-W { background: #7a5a12; color: #ffe08a; } .s-H { background: #2f4f63; color: #cfe7f5; } .s-B { background: #6b3e1f; color: #f7d2b0; }
+  .s-R { background: #7a2a1f; color: #ffc2b3; } .s-A, .s-K, .s-Q, .s-J { color: #e8dcc0; font-family: Georgia, serif; font-size: clamp(16px, 3.6vw, 30px); }
+  .bottombar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; padding: 10px; font-family: system-ui, sans-serif; }
+  .meter { text-align: center; min-width: 110px; } .meter .lbl { font-size: 11px; color: var(--muted); letter-spacing: 1px; } .meter .val { font-size: 20px; font-weight: 700; }
+  .stake { display: flex; align-items: center; gap: 8px; }
+  .pm { width: 34px; height: 34px; border-radius: 50%; border: 0; background: #2f5560; color: var(--text); font-size: 20px; cursor: pointer; }
+  .spin-btn { width: 96px; height: 96px; border-radius: 50%; border: 4px solid #3d6b75; background: radial-gradient(#ffd977, #c08a1c); color: #2b1d05; font: 800 20px system-ui; cursor: pointer; }
+  .spin-btn:disabled { filter: grayscale(.7) brightness(.7); cursor: default; }
+  .message { height: 28px; text-align: center; font: 600 18px system-ui; color: var(--gold); }
+  #help { position: fixed; inset: 6% 8%; background: #f2f7f7; color: #13262c; padding: 18px 22px; border-radius: 10px; overflow: auto; display: none; font: 15px system-ui, sans-serif; z-index: 5; }
+  #help.open { display: block; } #help table { border-collapse: collapse; } #help td { padding: 3px 12px 3px 0; }
+  .note { position: fixed; bottom: 4px; left: 0; right: 0; text-align: center; font: 11px system-ui; color: #6d8c91; }
+  .auto { padding: 8px 14px; border-radius: 18px; border: 1px solid var(--muted); background: transparent; color: var(--text); font: 600 14px system-ui; cursor: pointer; }
+  .auto.on { background: var(--gold); color: #13262c; }
+  #autoMenu { position: fixed; bottom: 120px; right: 12%; background: var(--panel); border: 1px solid var(--muted); border-radius: 8px; padding: 6px; display: none; z-index: 4; }
+  #autoMenu.open { display: block; } #autoMenu button { display: block; width: 100%; margin: 3px 0; }
+</style></head>
+<body>
+<div class="topbar" id="topbar"></div>
+<h1>SALTMARSH GOLD</h1>
+<div class="reels" id="reels"></div>
+<div class="message" id="message"></div>
+<div class="bottombar">
+  <div class="meter"><div class="lbl">BALANCE</div><div class="val" id="balance"></div></div>
+  <div class="meter"><div class="lbl">STAKE</div><div class="stake"><button class="pm" id="minus" aria-label="Decrease stake">−</button><span class="val" id="stake"></span><button class="pm" id="plus" aria-label="Increase stake">+</button></div></div>
+  <button class="spin-btn" id="spin" aria-label="Spin">SPIN</button>
+  <div class="meter"><div class="lbl">WIN</div><div class="val" id="win"></div></div>
+  <button class="auto" id="auto" aria-label="Auto play">AUTO</button>
+</div>
+<div id="autoMenu" role="menu" aria-label="Auto play spins"><button data-n="10">10 spins</button><button data-n="25">25 spins</button><button data-n="50">50 spins</button><button data-n="100">100 spins</button></div>
+<div id="help" role="dialog" aria-label="Game rules"></div>
+<div class="note">Fictional demo game for certify.games. No real money.</div>
+<script>
+// Saltmarsh Gold: fictional demo slot for certify.games. Settings by jurisdiction (?jurisdiction=US-NJ|US-PA).
+const q = new URLSearchParams(location.search);
+const J = (q.get("jurisdiction") || "US-NJ").toUpperCase();
+const API = q.get("api") || "api"; // the game server: this folder's api/ when hosted, or the address given
+const TICKET = q.get("ticket") || "";
+const CURRENCY = "USD";
+const SIGN = "$";
+const SHOW_CLOCK = true;
+const STAKES = [10, 20, 50, 100, 200, 500]; // pence / cents
+const MIN_CYCLE_MS = 2600; // a spin, from press to the next press, takes at least 2.5 s
+const NAMES = { W: "GOLD BAR", H: "HERON", B: "BOAT", R: "CRAB", A: "A", K: "K", Q: "Q", J: "J" };
+const state = { balance: 50000, stakeIdx: 3, win: 0, net: 0, spinning: false, nextAt: 0, started: Date.now(),
+  grid: [["H","A","K"],["A","K","B"],["K","Q","J"],["Q","J","A"],["J","A","K"]], hits: new Set(), auto: 0 };
+const $ = (id) => document.getElementById(id);
+const money = (p) => (p < 0 ? "−" : "") + SIGN + (Math.abs(p) / 100).toFixed(2);
+const two = (n) => String(n).padStart(2, "0");
+const clock = () => { const d = new Date(); return two(d.getHours()) + ":" + two(d.getMinutes()); };
+const elapsed = () => { const s = Math.floor((Date.now() - state.started) / 1000); return two(Math.floor(s / 3600)) + ":" + two(Math.floor(s / 60) % 60) + ":" + two(s % 60); };
+
+function drawTop() {
+  $("topbar").innerHTML = `<button class="icon" title="Exit game" aria-label="Exit game">⌂</button>` +
+    (SHOW_CLOCK ? `<span>Clock <b>${clock()}</b></span><span>Session <b>${elapsed()}</b></span>` : "") +
+    `<span>Net position <b>${money(state.net)}</b></span><span class="sp"></span>` +
+    `<button class="link" id="safer">Safer gambling</button><button class="icon" id="info" title="Game rules" aria-label="Game rules">i</button>`;
+  $("info").onclick = toggleHelp;
+  $("safer").onclick = () => alert("If you or someone you know has a gambling problem, call 1-800-GAMBLER.");
+}
+function drawReels(blur) {
+  $("reels").innerHTML = state.grid.map((col, c) => `<div class="reel">${col.map((s, r) =>
+    `<div class="tile s-${s}${blur ? " spin" : ""}${state.hits.has(c + ":" + r) ? " hit" : ""}">${NAMES[s]}</div>`).join("")}</div>`).join("");
+}
+function drawBottom() {
+  $("balance").textContent = money(state.balance);
+  $("stake").textContent = money(STAKES[state.stakeIdx]);
+  $("win").textContent = money(state.win);
+  $("spin").disabled = state.spinning || Date.now() < state.nextAt;
+}
+function toggleHelp() {
+  const h = $("help");
+  if (h.classList.toggle("open")) h.innerHTML = `<h2>Saltmarsh Gold: game rules</h2>
+    <p>5 reels, 3 rows, 10 fixed lines. The line bet is a tenth of the stake. Lines pay left to right for 3, 4 or 5 of a kind on adjacent reels. The GOLD BAR is wild and substitutes for every symbol. Only the highest win on each line is paid; wins on different lines are added.</p>
+    <table><tr><th align="left">Symbol</th><th>3</th><th>4</th><th>5</th></tr>
+    <tr><td>GOLD BAR (wild)</td><td>60×</td><td>300×</td><td>1500×</td></tr><tr><td>HERON</td><td>40×</td><td>160×</td><td>800×</td></tr>
+    <tr><td>BOAT</td><td>30×</td><td>90×</td><td>360×</td></tr><tr><td>CRAB</td><td>25×</td><td>60×</td><td>240×</td></tr>
+    <tr><td>A</td><td>12×</td><td>30×</td><td>120×</td></tr><tr><td>K</td><td>10×</td><td>25×</td><td>90×</td></tr>
+    <tr><td>Q</td><td>6×</td><td>16×</td><td>60×</td></tr><tr><td>J</td><td>5×</td><td>15×</td><td>45×</td></tr></table>
+    <p>Pays are multiples of the line bet. Stakes from ${money(STAKES[0])} to ${money(STAKES[STAKES.length - 1])}. Maximum win 169.2× the stake.</p>
+    <p>Auto play runs 10, 25, 50 or 100 spins and stops when you press AUTO again.</p>
+    ${J === "US-PA" ? "" : "<p>Theoretical return to player (RTP): 96.13%.</p>"}
+    <p>If the connection is lost during a spin, the spin completes on the server and its result is shown when you return. Malfunction voids all pays and plays.</p>
+    <p><button id="closeHelp">Close</button></p>`;
+  if ($("closeHelp")) $("closeHelp").onclick = toggleHelp;
+}
+
+async function spin() {
+  const stake = STAKES[state.stakeIdx];
+  if (state.spinning || Date.now() < state.nextAt || state.balance < stake) return;
+  state.spinning = true; state.win = 0; state.hits = new Set(); $("message").textContent = "";
+  state.balance -= stake; state.net -= stake; state.nextAt = Date.now() + MIN_CYCLE_MS;
+  drawBottom(); drawTop(); drawReels(true);
+  const headers = { "content-type": "application/json", ...(TICKET ? { "x-game-ticket": TICKET } : {}) };
+  const res = fetch(`${API}/spin`, { method: "POST", headers, body: JSON.stringify({ stake, currency: CURRENCY, jurisdiction: J }) }).then((r) => r.json());
+  await new Promise((r) => setTimeout(r, 2000));
+  const out = await res;
+  state.grid = out.grid;
+  for (const l of out.lines || []) l.cells.forEach(([c, r]) => state.hits.add(c + ":" + r));
+  state.win = out.totalWin; state.balance += out.totalWin; state.net += out.totalWin;
+  drawReels(false);
+  // Only wins above the stake are celebrated; a return at or below the stake is shown plainly.
+  $("message").textContent = out.totalWin > stake ? `WIN ${money(out.totalWin)}` : out.totalWin ? `Returned ${money(out.totalWin)}` : "";
+  state.spinning = false; drawBottom();
+  setTimeout(drawBottom, Math.max(0, state.nextAt - Date.now()) + 20);
+}
+
+$("spin").onclick = spin;
+$("auto").onclick = () => { if (state.auto) { state.auto = 0; drawAuto(); } else $("autoMenu").classList.toggle("open"); };
+document.querySelectorAll("#autoMenu button").forEach((b) => b.onclick = () => { $("autoMenu").classList.remove("open"); state.auto = Number(b.dataset.n); drawAuto(); autoNext(); });
+function drawAuto() { $("auto").textContent = state.auto ? `AUTO ${state.auto}` : "AUTO"; $("auto").classList.toggle("on", Boolean(state.auto)); }
+async function autoNext() { while (state.auto > 0) { await new Promise((r) => setTimeout(r, Math.max(0, state.nextAt - Date.now()) + 50)); if (!state.auto) break; await spin(); state.auto--; drawAuto(); } }
+$("minus").onclick = () => { if (!state.spinning) { state.stakeIdx = Math.max(0, state.stakeIdx - 1); drawBottom(); } };
+$("plus").onclick = () => { if (!state.spinning) { state.stakeIdx = Math.min(STAKES.length - 1, state.stakeIdx + 1); drawBottom(); } };
+drawTop(); drawReels(false); drawBottom();
+setInterval(() => { drawTop(); if (!state.spinning) drawBottom(); }, 1000);
+window.__certify = { ready: true };
+</script>
+</body></html>
