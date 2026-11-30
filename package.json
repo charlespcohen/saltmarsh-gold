@@ -1,6 +1,6 @@
 {
   "name": "saltmarsh-gold",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "description": "Saltmarsh Gold: a fictional slot game for certify.games demos. No real money.",
   "type": "module",
